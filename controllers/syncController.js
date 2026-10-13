@@ -622,20 +622,6 @@ exports.syncData = async (req, res) => {
   // TANGKAP wilayahKerja DARI HP KADER
   const { kartu_keluarga, warga, wilayahKerja } = req.body;
 
-  if (!wilayahKerja) {
-    return res
-      .status(400)
-      .json({ status: "gagal", pesan: "Wilayah kerja Kader wajib dikirim!" });
-  }
-
-  console.log(`\n=========================================`);
-  console.log(`📥 MENERIMA SYNC DARI: ${wilayahKerja}`);
-  console.log(
-    `Jumlah KK diterima: ${kartu_keluarga ? kartu_keluarga.length : 0}`,
-  );
-  console.log(`Jumlah Warga diterima: ${warga ? warga.length : 0}`);
-  console.log(`=========================================\n`);
-
   try {
     // 1. SINKRONISASI KARTU KELUARGA
     if (kartu_keluarga && kartu_keluarga.length > 0) {
@@ -651,7 +637,6 @@ exports.syncData = async (req, res) => {
             /* Abaikan jika sudah tidak ada di server */
           }
         } else {
-          // 🔥 PENYARINGAN DATA KARTU KELUARGA (AGAR TIDAK ERROR PRISMA)
           const dataKKValid = {
             nomorKK: kkDataLengkap.nomorKK,
             kepalaKeluarga: kkDataLengkap.kepalaKeluarga,
@@ -659,7 +644,8 @@ exports.syncData = async (req, res) => {
             nomorRT: kkDataLengkap.nomorRT,
             nomorRW: kkDataLengkap.nomorRW,
             dusun: kkDataLengkap.dusun,
-            desa: wilayahKerja, // Paksa kolom desa sesuai wilayah kerja kader
+            // 🔥 JIKA ADMIN (wilayahKerja kosong), gunakan data desa asli dari HP
+            desa: wilayahKerja ? wilayahKerja : kkDataLengkap.desa,
             kecamatan: kkDataLengkap.kecamatan,
             latitude: kkDataLengkap.latitude,
             longitude: kkDataLengkap.longitude,
@@ -758,27 +744,57 @@ exports.syncData = async (req, res) => {
 // ==============================================================
 // 📥 FUNGSI UNTUK MEMBERIKAN DATA KE HP (PULL)
 // ==============================================================
+// exports.pullData = async (req, res) => {
+//   try {
+//     const { wilayahKerja } = req.body;
+
+//     if (!wilayahKerja) {
+//       return res.status(400).json({
+//         status: "gagal",
+//         pesan: "Wilayah kerja Kader tidak diketahui.",
+//       });
+//     }
+
+//     const kk = await prisma.kartuKeluarga.findMany({
+//       where: { desa: wilayahKerja },
+//     });
+
+//     const warga = await prisma.warga.findMany({
+//       where: {
+//         KartuKeluarga: {
+//           desa: wilayahKerja,
+//         },
+//       },
+//     });
+
+//     res.status(200).json({
+//       status: "sukses",
+//       kartu_keluarga: kk,
+//       warga: warga,
+//     });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ status: "gagal", pesan: error.message });
+//   }
+// };
+// ==============================================================
+// 📥 FUNGSI UNTUK MEMBERIKAN DATA KE HP (PULL)
+// ==============================================================
 exports.pullData = async (req, res) => {
   try {
     const { wilayahKerja } = req.body;
 
-    if (!wilayahKerja) {
-      return res.status(400).json({
-        status: "gagal",
-        pesan: "Wilayah kerja Kader tidak diketahui.",
-      });
-    }
+    const filterKK = wilayahKerja ? { desa: wilayahKerja } : {};
+    const filterWarga = wilayahKerja
+      ? { KartuKeluarga: { desa: wilayahKerja } }
+      : {};
 
     const kk = await prisma.kartuKeluarga.findMany({
-      where: { desa: wilayahKerja },
+      where: filterKK,
     });
 
     const warga = await prisma.warga.findMany({
-      where: {
-        KartuKeluarga: {
-          desa: wilayahKerja,
-        },
-      },
+      where: filterWarga,
     });
 
     res.status(200).json({
