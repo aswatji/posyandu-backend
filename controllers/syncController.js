@@ -791,6 +791,9 @@ exports.pullData = async (req, res) => {
 
     const kk = await prisma.kartuKeluarga.findMany({
       where: filterKK,
+      include: {
+        DataKeluarga: true,
+      },
     });
 
     const warga = await prisma.warga.findMany({
