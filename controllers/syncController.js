@@ -24,6 +24,9 @@ exports.syncData = async (req, res) => {
     pemeriksaan_usia_produktif = [],
     pemeriksaan_lansia = [],
     kunjungan = [],
+    sesi_posyandu = [],
+    pelayanan_posyandu = [],
+    penyuluhan_kelompok = [],
   } = req.body;
 
   try {
@@ -426,6 +429,105 @@ exports.syncData = async (req, res) => {
       }
     }
 
+    // 10. SESI POSYANDU ILP
+    for (const s of sesi_posyandu) {
+      if (!s.clientSyncId || !s.namaPosyandu) continue;
+      const dataValid = {
+        tanggal: s.tanggal || "",
+        namaPosyandu: s.namaPosyandu,
+        desa: wilayahKerja ? wilayahKerja : s.desa || null,
+        dusun: s.dusun || null,
+        kaderPelaksana: s.kaderPelaksana || null,
+        statusSesi: s.statusSesi || "AKTIF",
+        catatan: s.catatan || null,
+        diinputOleh: s.diinputOleh || null,
+      };
+      try {
+        await prisma.sesiPosyandu.upsert({
+          where: { clientSyncId: s.clientSyncId },
+          update: dataValid,
+          create: { clientSyncId: s.clientSyncId, ...dataValid },
+        });
+      } catch (err) {
+        console.log(
+          `⚠️ Gagal sync SesiPosyandu ${s.clientSyncId}: ${err.message}`,
+        );
+      }
+    }
+
+    // 11. PELAYANAN 5 LANGKAH POSYANDU ILP
+    for (const p of pelayanan_posyandu) {
+      if (!p.clientSyncId || !p.sesiSyncId || !p.nikWarga) continue;
+      const dataValid = {
+        sesiSyncId: String(p.sesiSyncId),
+        nikWarga: String(p.nikWarga),
+        tanggal: p.tanggal || "",
+        siklusHidup: p.siklusHidup || "USIA_PRODUKTIF",
+        langkahSelesai: numInt(p.langkahSelesai) || 1,
+        statusSelesai: p.statusSelesai ? 1 : 0,
+        beratBadan: numFloat(p.beratBadan),
+        tinggiBadan: numFloat(p.tinggiBadan),
+        imt: numFloat(p.imt),
+        imtKategori: p.imtKategori || null,
+        lingkarKepala: numFloat(p.lingkarKepala),
+        lila: numFloat(p.lila),
+        lingkarPerut: numFloat(p.lingkarPerut),
+        usiaKehamilan: numInt(p.usiaKehamilan),
+        tekananSistolik: numInt(p.tekananSistolik),
+        tekananDiastolik: numInt(p.tekananDiastolik),
+        gulaDarah: numFloat(p.gulaDarah),
+        kolesterol: numFloat(p.kolesterol),
+        asamUrat: numFloat(p.asamUrat),
+        kadarHb: numFloat(p.kadarHb),
+        gejalaTbc: numInt(p.gejalaTbc) || 0,
+        hasilSkrining: p.hasilSkrining || null,
+        layananDiberikan: p.layananDiberikan || null,
+        rujuk: p.rujuk ? 1 : 0,
+        tujuanRujukan: p.tujuanRujukan || null,
+        topikEdukasi: p.topikEdukasi || null,
+        catatan: p.catatan || null,
+        diinputOleh: p.diinputOleh || null,
+      };
+      try {
+        await prisma.pelayananPosyandu.upsert({
+          where: { clientSyncId: p.clientSyncId },
+          update: dataValid,
+          create: { clientSyncId: p.clientSyncId, ...dataValid },
+        });
+      } catch (err) {
+        console.log(
+          `⚠️ Gagal sync PelayananPosyandu ${p.clientSyncId}: ${err.message}`,
+        );
+      }
+    }
+
+    // 12. PENYULUHAN KELOMPOK POSYANDU (LANGKAH 5)
+    for (const pk of penyuluhan_kelompok) {
+      if (!pk.clientSyncId || !pk.sesiSyncId || !pk.topik) continue;
+      const dataValid = {
+        sesiSyncId: String(pk.sesiSyncId),
+        tanggal: pk.tanggal || "",
+        topik: pk.topik,
+        sasaran: pk.sasaran || null,
+        pemateri: pk.pemateri || null,
+        jumlahPeserta: numInt(pk.jumlahPeserta) || 0,
+        mediaEdukasi: pk.mediaEdukasi || null,
+        catatan: pk.catatan || null,
+        diinputOleh: pk.diinputOleh || null,
+      };
+      try {
+        await prisma.penyuluhanKelompok.upsert({
+          where: { clientSyncId: pk.clientSyncId },
+          update: dataValid,
+          create: { clientSyncId: pk.clientSyncId, ...dataValid },
+        });
+      } catch (err) {
+        console.log(
+          `⚠️ Gagal sync PenyuluhanKelompok ${pk.clientSyncId}: ${err.message}`,
+        );
+      }
+    }
+
     res.status(200).json({
       status: "sukses",
       pesan: "Sinkronisasi Offline ke Online berhasil diproses!",
@@ -450,6 +552,10 @@ exports.pullData = async (req, res) => {
     const filterPeriksa = wilayahKerja
       ? { Warga: { KartuKeluarga: { desa: wilayahKerja } } }
       : {};
+    const filterSesi = wilayahKerja ? { desa: wilayahKerja } : {};
+    const filterSesiRel = wilayahKerja
+      ? { SesiPosyandu: { desa: wilayahKerja } }
+      : {};
 
     const [
       kk,
@@ -460,6 +566,9 @@ exports.pullData = async (req, res) => {
       pemeriksaan_usia_produktif,
       pemeriksaan_lansia,
       kunjungan,
+      sesi_posyandu,
+      pelayanan_posyandu,
+      penyuluhan_kelompok,
     ] = await Promise.all([
       prisma.kartuKeluarga.findMany({
         where: filterKK,
@@ -472,6 +581,9 @@ exports.pullData = async (req, res) => {
       prisma.pemeriksaanUsiaProduktif.findMany({ where: filterPeriksa }),
       prisma.pemeriksaanLansia.findMany({ where: filterPeriksa }),
       prisma.kunjungan.findMany({ where: filterPeriksa }),
+      prisma.sesiPosyandu.findMany({ where: filterSesi }),
+      prisma.pelayananPosyandu.findMany({ where: filterSesiRel }),
+      prisma.penyuluhanKelompok.findMany({ where: filterSesiRel }),
     ]);
 
     res.status(200).json({
@@ -484,6 +596,9 @@ exports.pullData = async (req, res) => {
       pemeriksaan_usia_produktif,
       pemeriksaan_lansia,
       kunjungan,
+      sesi_posyandu,
+      pelayanan_posyandu,
+      penyuluhan_kelompok,
     });
   } catch (error) {
     console.error("ERROR PULL:", error);

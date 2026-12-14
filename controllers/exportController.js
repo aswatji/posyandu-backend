@@ -32,6 +32,9 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
       "PemeriksaanUsiaProduktif",
       "PemeriksaanLansia",
       "Kunjungan",
+      "SesiPosyandu",
+      "PelayananPosyandu",
+      "PenyuluhanKelompok",
     ];
 
     const tabelPemeriksaan = [
@@ -52,6 +55,7 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
       "token",
       "fotoprofil",
       "clientsyncid",
+      "sesisyncid",
       "datalengkap",
       "detailskrining",
     ];
@@ -83,6 +87,8 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
       const namaSheetKecil = namaSheet.toLowerCase().trim();
       const adalahPemeriksaan = tabelPemeriksaan.includes(namaModel);
       const adalahWarga = namaModel === "Warga";
+      const adalahPelayananPosyandu = namaModel === "PelayananPosyandu";
+      const adalahPenyuluhanKelompok = namaModel === "PenyuluhanKelompok";
 
       console.log(`\nMemproses tabel: ${namaModel}...`);
 
@@ -117,6 +123,17 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
       let headerTambahan = [];
       if (adalahPemeriksaan) {
         headerTambahan = ["Nama Warga", "L/P", "Tgl Lahir", "Desa", "Dusun"];
+      } else if (adalahPelayananPosyandu) {
+        headerTambahan = [
+          "Nama Warga",
+          "L/P",
+          "Tgl Lahir",
+          "Desa",
+          "Dusun",
+          "Nama Posyandu",
+        ];
+      } else if (adalahPenyuluhanKelompok) {
+        headerTambahan = ["Nama Posyandu", "Desa", "Dusun"];
       } else if (adalahWarga) {
         headerTambahan = ["Kepala Keluarga", "Desa", "Dusun"];
       }
@@ -161,6 +178,37 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
               },
             },
           };
+        } else if (adalahPelayananPosyandu) {
+          queryOptions.include = {
+            Warga: {
+              select: {
+                nama: true,
+                jenisKelamin: true,
+                tanggalLahir: true,
+                KartuKeluarga: {
+                  select: {
+                    desa: true,
+                    dusun: true,
+                  },
+                },
+              },
+            },
+            SesiPosyandu: {
+              select: {
+                namaPosyandu: true,
+              },
+            },
+          };
+        } else if (adalahPenyuluhanKelompok) {
+          queryOptions.include = {
+            SesiPosyandu: {
+              select: {
+                namaPosyandu: true,
+                desa: true,
+                dusun: true,
+              },
+            },
+          };
         } else if (adalahWarga) {
           queryOptions.include = {
             KartuKeluarga: {
@@ -193,6 +241,21 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
               item.Warga?.tanggalLahir ? `'${item.Warga.tanggalLahir}` : "-",
               item.Warga?.KartuKeluarga?.desa || "-",
               item.Warga?.KartuKeluarga?.dusun || "-",
+            );
+          } else if (adalahPelayananPosyandu) {
+            barisIni.push(
+              item.Warga?.nama || "-",
+              item.Warga?.jenisKelamin || "-",
+              item.Warga?.tanggalLahir ? `'${item.Warga.tanggalLahir}` : "-",
+              item.Warga?.KartuKeluarga?.desa || "-",
+              item.Warga?.KartuKeluarga?.dusun || "-",
+              item.SesiPosyandu?.namaPosyandu || "-",
+            );
+          } else if (adalahPenyuluhanKelompok) {
+            barisIni.push(
+              item.SesiPosyandu?.namaPosyandu || "-",
+              item.SesiPosyandu?.desa || "-",
+              item.SesiPosyandu?.dusun || "-",
             );
           } else if (adalahWarga) {
             barisIni.push(
@@ -248,7 +311,7 @@ exports.exportKeSpreadsheetFullOtomatis = async (req, res) => {
     res.status(200).json({
       status: "sukses",
       pesan:
-        "Berhasil! Ekspor otomatis lengkap (dengan Nama Warga & Desa) selesai tanpa kendala.",
+        "Berhasil! Ekspor otomatis lengkap (termasuk 5 Langkah Posyandu ILP) selesai.",
     });
   } catch (error) {
     console.error("❌ Gagal melakukan ekspor data:", error);

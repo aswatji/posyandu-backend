@@ -104,6 +104,7 @@ model Warga {
   PemeriksaanUsiaProduktif PemeriksaanUsiaProduktif[]
   PemeriksaanLansia        PemeriksaanLansia[]
   Kunjungan                Kunjungan[]
+  PelayananPosyandu        PelayananPosyandu[]
 }
 
 // ==========================================
@@ -348,4 +349,90 @@ model Kunjungan {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+}
+
+// ==========================================
+// 11. TABEL SESI HARI BUKA POSYANDU ILP
+// ==========================================
+model SesiPosyandu {
+  id             Int     @id @default(autoincrement())
+  clientSyncId   String  @unique
+  tanggal        String
+  namaPosyandu   String
+  desa           String?
+  dusun          String?
+  kaderPelaksana String?
+  statusSesi     String? @default("AKTIF")
+  catatan        String?
+  diinputOleh    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  PelayananPosyandu  PelayananPosyandu[]
+  PenyuluhanKelompok PenyuluhanKelompok[]
+}
+
+// ==========================================
+// 12. TABEL PELAYANAN 5 LANGKAH POSYANDU ILP
+// ==========================================
+model PelayananPosyandu {
+  id               Int     @id @default(autoincrement())
+  clientSyncId     String  @unique
+  sesiSyncId       String
+  nikWarga         String
+  tanggal          String
+  siklusHidup      String
+  langkahSelesai   Int     @default(1)
+  statusSelesai    Int     @default(0)
+  beratBadan       Float?
+  tinggiBadan      Float?
+  imt              Float?
+  imtKategori      String?
+  lingkarKepala    Float?
+  lila             Float?
+  lingkarPerut     Float?
+  usiaKehamilan    Int?
+  tekananSistolik  Int?
+  tekananDiastolik Int?
+  gulaDarah        Float?
+  kolesterol       Float?
+  asamUrat         Float?
+  kadarHb          Float?
+  gejalaTbc        Int?    @default(0)
+  hasilSkrining    String?
+  layananDiberikan String?
+  rujuk            Int?    @default(0)
+  tujuanRujukan    String?
+  topikEdukasi     String?
+  catatan          String?
+  diinputOleh      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  SesiPosyandu SesiPosyandu @relation(fields: [sesiSyncId], references: [clientSyncId], onDelete: Cascade)
+  Warga        Warga        @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+}
+
+// ==========================================
+// 13. TABEL PENYULUHAN KELOMPOK POSYANDU (LANGKAH 5)
+// ==========================================
+model PenyuluhanKelompok {
+  id            Int     @id @default(autoincrement())
+  clientSyncId  String  @unique
+  sesiSyncId    String
+  tanggal       String
+  topik         String
+  sasaran       String?
+  pemateri      String?
+  jumlahPeserta Int?    @default(0)
+  mediaEdukasi  String?
+  catatan       String?
+  diinputOleh   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  SesiPosyandu SesiPosyandu @relation(fields: [sesiSyncId], references: [clientSyncId], onDelete: Cascade)
 }
