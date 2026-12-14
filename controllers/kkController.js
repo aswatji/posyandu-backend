@@ -1,5 +1,4 @@
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
+const prisma = require("../prismaClient");
 
 exports.getAllKK = async (req, res) => {
   try {
@@ -16,7 +15,7 @@ exports.getAllKK = async (req, res) => {
 exports.getKKById = async (req, res) => {
   try {
     const data = await prisma.kartuKeluarga.findUnique({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
     });
     if (!data) return res.status(404).json({ pesan: "KK tidak ditemukan" });
     res.json(data);
@@ -37,7 +36,7 @@ exports.createKK = async (req, res) => {
 exports.updateKK = async (req, res) => {
   try {
     const data = await prisma.kartuKeluarga.update({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
       data: req.body,
     });
     res.json({ status: "sukses", data });
@@ -49,7 +48,7 @@ exports.updateKK = async (req, res) => {
 exports.deleteKK = async (req, res) => {
   try {
     await prisma.kartuKeluarga.delete({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
     });
     res.json({
       status: "sukses",

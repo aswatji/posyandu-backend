@@ -1,5 +1,4 @@
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
+const prisma = require("../prismaClient");
 
 exports.getAllWarga = async (req, res) => {
   try {
@@ -33,7 +32,7 @@ exports.createWarga = async (req, res) => {
 exports.updateWarga = async (req, res) => {
   try {
     const data = await prisma.warga.update({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
       data: req.body,
     });
     res.json({ status: "sukses", data });
@@ -44,7 +43,7 @@ exports.updateWarga = async (req, res) => {
 
 exports.deleteWarga = async (req, res) => {
   try {
-    await prisma.warga.delete({ where: { id: parseInt(req.params.id) } });
+    await prisma.warga.delete({ where: { id: parseInt(req.params.id, 10) } });
     res.json({
       status: "sukses",
       pesan: "Warga berhasil dihapus secara permanen",
