@@ -3,8 +3,11 @@ const {
   upsertDataKeluarga,
   getDataKeluargaByKK,
 } = require("../controllers/dataKeluargaController");
+const { cekApiKey } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+router.use(cekApiKey);
 
 // Route untuk menyimpan atau mengupdate data (POST)
 router.post("/", upsertDataKeluarga);
