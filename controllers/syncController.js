@@ -89,6 +89,22 @@ exports.syncData = async (req, res) => {
         punyaJamban: dk.punyaJamban || null,
         jambanSaniter: dk.jambanSaniter || null,
         ventilasiCukup: dk.ventilasiCukup || null,
+        stbmCtps: dk.stbmCtps || null,
+        stbmPammRt: dk.stbmPammRt || null,
+        stbmSampah: dk.stbmSampah || null,
+        stbmLimbah: dk.stbmLimbah || null,
+        bebasJentik: dk.bebasJentik || null,
+        skorStbm: numInt(dk.skorStbm) ?? 0,
+        stbmLengkap: dk.stbmLengkap || "Tidak",
+        phbsPersalinanNakes: dk.phbsPersalinanNakes || null,
+        phbsAsiEksklusif: dk.phbsAsiEksklusif || null,
+        phbsTimbangBalita: dk.phbsTimbangBalita || null,
+        phbsBuahSayur: dk.phbsBuahSayur || null,
+        phbsAktivitasFisik: dk.phbsAktivitasFisik || null,
+        phbsTidakMerokok: dk.phbsTidakMerokok || null,
+        skorPhbs: numInt(dk.skorPhbs) ?? 0,
+        totalIndikatorPhbs: numInt(dk.totalIndikatorPhbs) ?? 7,
+        statusPhbs: dk.statusPhbs || "Belum PHBS",
         gangguanJiwa: dk.gangguanJiwa || null,
         penyakitTBC: dk.penyakitTBC || "Tidak",
         penyakitHipertensi: dk.penyakitHipertensi || "Tidak",
@@ -177,6 +193,18 @@ exports.syncData = async (req, res) => {
         lingkarKepala: numFloat(b.lingkarKepala),
         lila: numFloat(detail.lila),
         gejalaTbc: jmlTbc,
+        isAsiEksklusif: detail.isAsiEksklusif ? 1 : 0,
+        isMpasiSesuai: detail.isMpasiSesuai ? 1 : 0,
+        imunisasiDiberikan: detail.imunisasiDiberikan || null,
+        isVitaminA: detail.isVitaminA ? 1 : 0,
+        isObatCacing: detail.isObatCacing ? 1 : 0,
+        isMtPanganLokal: detail.isMtPanganLokal ? 1 : 0,
+        porsiMtPangan: detail.porsiMtPangan || null,
+        isDapatKonseling: detail.isDapatKonseling ? 1 : 0,
+        persenProteinHewani: detail.persenProteinHewani
+          ? String(detail.persenProteinHewani)
+          : null,
+        gejalaSakit: detail.gejalaSakit || null,
         isDirujuk: detail.isDirujuk ? 1 : 0,
         lokasiRujukan: detail.lokasiRujukan || null,
         dataLengkap: b.dataLengkap || null,
@@ -431,7 +459,16 @@ exports.syncData = async (req, res) => {
 
     // 10. SESI POSYANDU ILP
     for (const s of sesi_posyandu) {
-      if (!s.clientSyncId || !s.namaPosyandu) continue;
+      if (!s.clientSyncId) continue;
+      if (s.is_deleted === 1) {
+        try {
+          await prisma.sesiPosyandu.delete({
+            where: { clientSyncId: String(s.clientSyncId) },
+          });
+        } catch {}
+        continue;
+      }
+      if (!s.namaPosyandu) continue;
       const dataValid = {
         tanggal: s.tanggal || "",
         namaPosyandu: s.namaPosyandu,

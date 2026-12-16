@@ -29,6 +29,8 @@ model KartuKeluarga {
 
   Warga        Warga[]
   DataKeluarga DataKeluarga?
+
+  @@index([desa])
 }
 
 // ==========================================
@@ -56,6 +58,26 @@ model DataKeluarga {
   jambanSaniter  String?
   ventilasiCukup String?
 
+  // 5 Pilar STBM & Pemantauan Jentik (ABJ)
+  stbmCtps       String?
+  stbmPammRt     String?
+  stbmSampah     String?
+  stbmLimbah     String?
+  bebasJentik    String?
+  skorStbm       Int?    @default(0)
+  stbmLengkap    String? @default("Tidak")
+
+  // 10 Indikator PHBS Rumah Tangga
+  phbsPersalinanNakes String?
+  phbsAsiEksklusif    String?
+  phbsTimbangBalita   String?
+  phbsBuahSayur       String?
+  phbsAktivitasFisik  String?
+  phbsTidakMerokok    String?
+  skorPhbs            Int?    @default(0)
+  totalIndikatorPhbs  Int?    @default(7)
+  statusPhbs          String? @default("Belum PHBS")
+
   gangguanJiwa       String?
   penyakitTBC        String? @default("Tidak")
   penyakitHipertensi String? @default("Tidak")
@@ -66,6 +88,8 @@ model DataKeluarga {
   updatedAt   DateTime @default(now()) @updatedAt
 
   KartuKeluarga KartuKeluarga @relation(fields: [nomorKkRel], references: [nomorKK], onDelete: Cascade)
+
+  @@index([desa])
 }
 
 // ==========================================
@@ -105,6 +129,8 @@ model Warga {
   PemeriksaanLansia        PemeriksaanLansia[]
   Kunjungan                Kunjungan[]
   PelayananPosyandu        PelayananPosyandu[]
+
+  @@index([nomorKkRel])
 }
 
 // ==========================================
@@ -135,17 +161,29 @@ model PemeriksaanBalita {
   beratBadan    Float?
   tinggiBadan   Float?
   lingkarKepala Float?
-  lila          Float?
-  gejalaTbc     Int?    @default(0)
-  isDirujuk     Int?    @default(0)
-  lokasiRujukan String?
-  dataLengkap   String?
-  diinputOleh   String?
+  lila                Float?
+  gejalaTbc           Int?    @default(0)
+  isAsiEksklusif      Int?    @default(0)
+  isMpasiSesuai       Int?    @default(0)
+  imunisasiDiberikan  String?
+  isVitaminA          Int?    @default(0)
+  isObatCacing        Int?    @default(0)
+  isMtPanganLokal     Int?    @default(0)
+  porsiMtPangan       String?
+  isDapatKonseling    Int?    @default(0)
+  persenProteinHewani String?
+  gejalaSakit         String?
+  isDirujuk           Int?    @default(0)
+  lokasiRujukan       String?
+  dataLengkap         String?
+  diinputOleh         String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -175,6 +213,8 @@ model PemeriksaanBumil {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -223,6 +263,8 @@ model PemeriksaanRemaja {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -273,6 +315,8 @@ model PemeriksaanUsiaProduktif {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -315,6 +359,8 @@ model PemeriksaanLansia {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -349,6 +395,8 @@ model Kunjungan {
   updatedAt DateTime @default(now()) @updatedAt
 
   Warga Warga @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -371,6 +419,8 @@ model SesiPosyandu {
 
   PelayananPosyandu  PelayananPosyandu[]
   PenyuluhanKelompok PenyuluhanKelompok[]
+
+  @@index([desa])
 }
 
 // ==========================================
@@ -413,6 +463,9 @@ model PelayananPosyandu {
 
   SesiPosyandu SesiPosyandu @relation(fields: [sesiSyncId], references: [clientSyncId], onDelete: Cascade)
   Warga        Warga        @relation(fields: [nikWarga], references: [nik], onDelete: Cascade)
+
+  @@index([sesiSyncId])
+  @@index([nikWarga])
 }
 
 // ==========================================
@@ -435,4 +488,6 @@ model PenyuluhanKelompok {
   updatedAt DateTime @default(now()) @updatedAt
 
   SesiPosyandu SesiPosyandu @relation(fields: [sesiSyncId], references: [clientSyncId], onDelete: Cascade)
+
+  @@index([sesiSyncId])
 }

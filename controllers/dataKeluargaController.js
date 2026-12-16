@@ -108,6 +108,11 @@
 
 const prisma = require("../prismaClient");
 
+const numIntOr = (v, fallback) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : fallback;
+};
+
 const upsertDataKeluarga = async (req, res) => {
   try {
     const body = req.body || {};
@@ -148,6 +153,22 @@ const upsertDataKeluarga = async (req, res) => {
       punyaJamban: body.punyaJamban || null,
       jambanSaniter: body.jambanSaniter || null,
       ventilasiCukup: body.ventilasiCukup || null,
+      stbmCtps: body.stbmCtps || null,
+      stbmPammRt: body.stbmPammRt || null,
+      stbmSampah: body.stbmSampah || null,
+      stbmLimbah: body.stbmLimbah || null,
+      bebasJentik: body.bebasJentik || null,
+      skorStbm: numIntOr(body.skorStbm, 0),
+      stbmLengkap: body.stbmLengkap || "Tidak",
+      phbsPersalinanNakes: body.phbsPersalinanNakes || null,
+      phbsAsiEksklusif: body.phbsAsiEksklusif || null,
+      phbsTimbangBalita: body.phbsTimbangBalita || null,
+      phbsBuahSayur: body.phbsBuahSayur || null,
+      phbsAktivitasFisik: body.phbsAktivitasFisik || null,
+      phbsTidakMerokok: body.phbsTidakMerokok || null,
+      skorPhbs: numIntOr(body.skorPhbs, 0),
+      totalIndikatorPhbs: numIntOr(body.totalIndikatorPhbs, 7),
+      statusPhbs: body.statusPhbs || "Belum PHBS",
       gangguanJiwa: body.gangguanJiwa || null,
       penyakitTBC: body.penyakitTBC || "Tidak",
       penyakitHipertensi: body.penyakitHipertensi || "Tidak",
